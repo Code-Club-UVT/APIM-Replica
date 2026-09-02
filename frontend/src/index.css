@@ -150,6 +150,34 @@ a:hover { text-decoration: underline; }
 
 .empty-state { text-align: center; padding: 32px; color: var(--muted); }
 
+.endpoint-list { border: 1px solid var(--border); }
+.endpoint-item + .endpoint-item { border-top: 1px solid var(--border); }
+.endpoint-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 14px;
+  background: #fff;
+  border: none;
+  cursor: pointer;
+  font-size: 14px;
+  text-align: left;
+}
+.endpoint-summary:hover { background: #faf9f8; }
+.endpoint-path { font-family: Consolas, monospace; font-size: 13px; }
+.endpoint-desc { flex: 1; color: var(--muted); font-size: 13px; }
+.endpoint-chevron { color: var(--muted); font-size: 11px; }
+.endpoint-panel {
+  padding: 16px 18px;
+  background: #faf9f8;
+  border-top: 1px solid var(--border);
+}
+.param-group { margin-bottom: 14px; }
+.param-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; font-size: 13px; }
+.param-row span { min-width: 140px; font-weight: 600; }
+.param-row input { flex: 1; padding: 6px 10px; border: 1px solid var(--border); font-weight: 400; }
+
 .playground-row { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
 .playground-row input { flex: 1; padding: 6px 10px; border: 1px solid var(--border); }
 .playground-row select { padding: 6px 10px; border: 1px solid var(--border); font-weight: 600; }

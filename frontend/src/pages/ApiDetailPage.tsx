@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api/client';
+import { EndpointAccordion } from '../components/EndpointAccordion';
 import { HealthBadge } from '../components/HealthBadge';
 import {
   ApiDetail,
@@ -10,7 +11,7 @@ import {
   formatDate,
   parseEndpoints,
 } from '../types';
-import { formatResponseBody, getErrorMessage } from '../utils';
+import { getErrorMessage } from '../utils';
 
 export function ApiDetailPage() {
   const apiId = Number(useParams().id);
@@ -23,17 +24,12 @@ export function ApiDetailPage() {
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
 
-  const [busy, setBusy] = useState<'refresh' | 'delete' | 'diff' | 'ask' | 'proxy' | null>(null);
+  const [busy, setBusy] = useState<'refresh' | 'delete' | 'diff' | 'ask' | null>(null);
   const [diffFrom, setDiffFrom] = useState('1');
   const [diffTo, setDiffTo] = useState('1');
   const [diff, setDiff] = useState<SchemaDiff | null>(null);
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState('');
-  const [proxyPath, setProxyPath] = useState('/pet/1');
-  const [proxyMethod, setProxyMethod] = useState<'GET' | 'POST' | 'PUT' | 'DELETE'>('GET');
-  const [proxyBody, setProxyBody] = useState('');
-  const [proxyHeaders, setProxyHeaders] = useState<{ key: string; value: string }[]>([]);
-  const [proxyResult, setProxyResult] = useState<{ status: number; body: string } | null>(null);
 
   async function load() {
     if (!Number.isFinite(apiId)) {
@@ -172,149 +168,8 @@ export function ApiDetailPage() {
 
       <section className="panel">
         <h2>Endpoints ({endpoints.length})</h2>
-        {endpoints.length === 0 ? (
-          <p className="muted">None.</p>
-        ) : (
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Method</th>
-                <th>Path</th>
-                <th>Summary</th>
-              </tr>
-            </thead>
-            <tbody>
-              {endpoints.map((ep) => (
-                <tr key={`${ep.method}${ep.path}`}>
-                  <td>
-                    <span className={`method-tag method-${ep.method.toLowerCase()}`}>{ep.method}</span>
-                  </td>
-                  <td>{ep.path}</td>
-                  <td>{ep.summary ?? '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </section>
-
-      <section className="panel">
-        <h2>Playground</h2>
-        <p className="hint">Via proxy · max 5 req / 10s · auto 10s wait on 429</p>
-        <div className="playground-row">
-          <select value={proxyMethod} onChange={(e) => setProxyMethod(e.target.value as typeof proxyMethod)}>
-            <option value="GET">GET</option>
-            <option value="POST">POST</option>
-            <option value="PUT">PUT</option>
-            <option value="DELETE">DELETE</option>
-          </select>
-          <code className="proxy-prefix">{proxyBase}</code>
-          <input value={proxyPath} onChange={(e) => setProxyPath(e.target.value)} />
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={busy !== null}
-            onClick={() => {
-              if (proxyMethod !== 'GET' && proxyBody.trim()) {
-                try {
-                  JSON.parse(proxyBody);
-                } catch {
-                  setError('Body is not valid JSON.');
-                  return;
-                }
-              }
-
-              const headers: Record<string, string> = {};
-              for (const h of proxyHeaders) {
-                if (h.key.trim()) headers[h.key.trim()] = h.value;
-              }
-              if (
-                proxyMethod !== 'GET' &&
-                proxyBody.trim() &&
-                !Object.keys(headers).some((k) => k.toLowerCase() === 'content-type')
-              ) {
-                headers['Content-Type'] = 'application/json';
-              }
-
-              run(
-                'proxy',
-                () =>
-                  api.proxyRequest(detail.name, proxyPath, {
-                    method: proxyMethod,
-                    body: proxyMethod === 'GET' ? undefined : proxyBody.trim() || undefined,
-                    headers,
-                  }),
-                (r) => {
-                  if (r.status === 429) {
-                    setError('Rate limit (429). Try again in 10 seconds.');
-                    setProxyResult(null);
-                    return;
-                  }
-                  setProxyResult({ status: r.status, body: formatResponseBody(r.body) });
-                },
-              );
-            }}
-          >
-            {busy === 'proxy' ? '...' : 'Send'}
-          </button>
-        </div>
-
-        <div className="playground-headers">
-          <p className="hint">Headers</p>
-          {proxyHeaders.map((h, i) => (
-            <div key={i} className="playground-header-row">
-              <input
-                placeholder="Header name"
-                value={h.key}
-                onChange={(e) =>
-                  setProxyHeaders((prev) => prev.map((row, idx) => (idx === i ? { ...row, key: e.target.value } : row)))
-                }
-              />
-              <input
-                placeholder="Value"
-                value={h.value}
-                onChange={(e) =>
-                  setProxyHeaders((prev) =>
-                    prev.map((row, idx) => (idx === i ? { ...row, value: e.target.value } : row)),
-                  )
-                }
-              />
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setProxyHeaders((prev) => prev.filter((_, idx) => idx !== i))}
-              >
-                Remove
-              </button>
-            </div>
-          ))}
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => setProxyHeaders((prev) => [...prev, { key: '', value: '' }])}
-          >
-            Add header
-          </button>
-        </div>
-
-        {proxyMethod !== 'GET' && (
-          <div className="playground-body">
-            <p className="hint">Body (JSON)</p>
-            <textarea
-              rows={6}
-              placeholder='{"key": "value"}'
-              value={proxyBody}
-              onChange={(e) => setProxyBody(e.target.value)}
-            />
-          </div>
-        )}
-
-        {proxyResult && (
-          <>
-            <p className="hint">HTTP {proxyResult.status}</p>
-            <pre className="response-box">{proxyResult.body || '(empty)'}</pre>
-          </>
-        )}
+        <p className="hint">Via proxy · max 5 req / 10s · auto 10s wait on 429. Click an endpoint to try it out.</p>
+        <EndpointAccordion endpoints={endpoints} apiName={detail.name} />
       </section>
 
       <section className="panel">
